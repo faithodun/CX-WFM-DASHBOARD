@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CX Workforce Management Dashboard — March 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0f1e3a;
+    --navy-mid: #1a2f52;
+    --navy-light: #243a65;
+    --accent: #3b82f6;
+    --accent-light: #93c5fd;
+    --accent-pale: #dbeafe;
+    --teal: #0d9488;
+    --teal-pale: #ccfbf1;
+    --amber: #d97706;
+    --amber-pale: #fef3c7;
+    --red: #dc2626;
+    --red-pale: #fee2e2;
+    --green: #16a34a;
+    --green-pale: #dcfce7;
+    --purple: #7c3aed;
+    --purple-pale: #ede9fe;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --text-light: #94a3b8;
+    --border: #e2e8f0;
+    --surface: #f8fafc;
+    --white: #ffffff;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--navy);
+    padding: 0 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    border-bottom: 1px solid var(--navy-light);
+  }
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .header-icon svg { width: 18px; height: 18px; color: white; }
+  .header-title { font-size: 15px; font-weight: 600; color: #ffffff; letter-spacing: -0.01em; }
+  .header-subtitle { font-size: 12px; color: #94a3b8; margin-top: 1px; }
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .header-badge {
+    background: rgba(59,130,246,0.2);
+    color: var(--accent-light);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid rgba(59,130,246,0.3);
+    font-family: 'DM Mono', monospace;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    background: rgba(255,255,255,0.08);
+    padding: 4px;
+    border-radius: 8px;
+  }
+  .nav-tab {
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #94a3b8;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .nav-tab:hover { color: white; background: rgba(255,255,255,0.1); }
+  .nav-tab.active { background: var(--accent); color: white; }
+
+  /* LAYOUT */
+  .main { padding: 2rem 2.5rem; max-width: 1400px; margin: 0 auto; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* SECTION LABELS */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-light);
+    margin-bottom: 0.75rem;
+  }
+
+  /* METRIC CARDS */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .metric-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .metric-card.accent-blue { border-top: 3px solid var(--accent); }
+  .metric-card.accent-teal { border-top: 3px solid var(--teal); }
+  .metric-card.accent-amber { border-top: 3px solid var(--amber); }
+  .metric-card.accent-red { border-top: 3px solid var(--red); }
+  .metric-card.accent-purple { border-top: 3px solid var(--purple); }
+  .metric-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+  .metric-value {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-family: 'DM Mono', monospace;
+  }
+  .metric-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .metric-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-top: 6px;
+  }
+  .badge-green { background: var(--green-pale); color: var(--green); }
+  .badge-red { background: var(--red-pale); color: var(--red); }
+  .badge-amber { background: var(--amber-pale); color: var(--amber); }
+  .badge-blue { background: var(--accent-pale); color: #1d4ed8; }
+
+  /* CARDS */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .card-body { padding: 1.25rem; }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+  .grid-65-35 { display: grid; grid-template-columns: 1.8fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+  .full-width { margin-bottom: 1.25rem; }
+
+  /* TABLES */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .data-table th {
+    background: var(--surface);
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #f8fafc; }
+  .data-table .total-row td {
+    background: #f0f6ff;
+    font-weight: 600;
+    border-top: 2px solid var(--border);
+    border-bottom: none;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .pill-large { background: #e0f2fe; color: #0369a1; }
+  .pill-medium { background: #f3e8ff; color: #7e22ce; }
+  .pill-small { background: var(--green-pale); color: #166534; }
+  .pill-fte { background: var(--accent-pale); color: #1d4ed8; }
+  .pill-prod { background: #fef9c3; color: #854d0e; }
+
+  /* BUFFER BARS */
+  .buffer-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .buffer-bar-bg {
+    flex: 1;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+    min-width: 60px;
+  }
+  .buffer-bar-fill { height: 100%; border-radius: 3px; }
+  .bar-green { background: var(--green); }
+  .bar-amber { background: var(--amber); }
+  .bar-red { background: var(--red); }
+  .bar-blue { background: var(--accent); }
+
+  /* STATUS DOTS */
+  .status-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+  .dot-green { background: var(--green); }
+  .dot-amber { background: var(--amber); }
+  .dot-red { background: var(--red); }
+  .dot-blue { background: var(--accent); }
+
+  /* ROLE BREAKDOWN BARS */
+  .role-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 12.5px;
+  }
+  .role-row:last-child { border-bottom: none; }
+  .role-name { width: 150px; color: var(--text); flex-shrink: 0; }
+  .role-bar-bg { flex: 1; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+  .role-bar-fill { height: 100%; border-radius: 4px; }
+  .role-count { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; color: var(--text); min-width: 30px; text-align: right; }
+
+  /* GIFT HEALTH ROWS */
+  .gh-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 12.5px;
+  }
+  .gh-row:last-child { border-bottom: none; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-65-35 { grid-template-columns: 1fr; }
+    .main { padding: 1.25rem; }
+    .header { padding: 0 1.25rem; }
+  }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--white);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* NUMBER MONO */
+  .mono { font-family: 'DM Mono', monospace; }
+
+  /* ICON DOTS for legend */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* CHART WRAPPER */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* CALLOUT */
+  .callout {
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .callout-blue { background: var(--accent-pale); color: #1e3a8a; border-left: 3px solid var(--accent); }
+  .callout-amber { background: var(--amber-pale); color: #78350f; border-left: 3px solid var(--amber); }
+  .callout-red { background: var(--red-pale); color: #7f1d1d; border-left: 3px solid var(--red); }
+  .callout-green { background: var(--green-pale); color: #14532d; border-left: 3px solid var(--green); }
+
+  /* WAVE TAG */
+  .wave-tag {
+    font-size: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* PRINT */
+  @media print {
+    .nav-tabs, .filter-btn { display: none; }
+    .view { display: block !important; }
+    .header { background: #0f1e3a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-brand">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </div>
+    <div>
+      <div class="header-title">CX Workforce Management Dashboard</div>
+      <div class="header-subtitle">Headcount &amp; Capacity — March 2026</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchView('overview')">Overview</button>
+      <button class="nav-tab" onclick="switchView('accounts')">Accounts</button>
+      <button class="nav-tab" onclick="switchView('gifthealth')">Gift Health</button>
+    </div>
+    <div class="header-badge">Updated Mar 2, 2026</div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- ═══════════════════════ OVERVIEW VIEW ═══════════════════════ -->
+  <div id="view-overview" class="view active">
+
+    <div class="metric-grid">
+      <div class="metric-card accent-blue">
+        <div class="metric-label">Total Headcount</div>
+        <div class="metric-value">454</div>
+        <div class="metric-sub">Actual deployed across all accounts</div>
+      </div>
+      <div class="metric-card accent-teal">
+        <div class="metric-label">Billable Capacity</div>
+        <div class="metric-value">410</div>
+        <div class="metric-sub">Contracted billable seats</div>
+        <span class="metric-badge badge-blue">27 accounts</span>
+      </div>
+      <div class="metric-card accent-amber">
+        <div class="metric-label">Total Buffer</div>
+        <div class="metric-value">44</div>
+        <div class="metric-sub">Prod + growth above billable</div>
+        <span class="metric-badge badge-amber">10.7% buffer rate</span>
+      </div>
+      <div class="metric-card accent-purple">
+        <div class="metric-label">Support/Program</div>
+        <div class="metric-value">23</div>
+        <div class="metric-sub">PMs, Trainers, Analysts</div>
+      </div>
+      <div class="metric-card accent-red">
+        <div class="metric-label">Overall Total</div>
+        <div class="metric-value">477</div>
+        <div class="metric-sub">Full org headcount</div>
+        <span class="metric-badge badge-blue">+23 new hires in buffer</span>
+      </div>
+    </div>
+
+    <div class="grid-65-35">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Headcount by Account Size</span>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Billable</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#0d9488"></span>Actual</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f59e0b; opacity:0.5; border: 1px dashed #d97706;"></span>Buffer</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap" style="height:220px">
+            <canvas id="sizeChart" role="img" aria-label="Bar chart showing billable vs actual headcount by account size: Small 92 billable 111 actual, Medium 63 billable 80 actual, Large 255 billable 262 actual">Billable vs Actual: Small 92/111, Medium 63/80, Large 255/262.</canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Buffer Rate by Size</span>
+        </div>
+        <div class="card-body">
+          <div style="padding: 4px 0;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px;">
+              <span style="color:var(--text-muted)">Small accounts</span>
+              <span class="mono" style="color:var(--amber); font-weight:600">21%</span>
+            </div>
+            <div class="buffer-bar-bg" style="height:10px; margin-bottom:16px"><div class="buffer-bar-fill bar-amber" style="width:21%"></div></div>
+
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px;">
+              <span style="color:var(--text-muted)">Medium accounts</span>
+              <span class="mono" style="color:var(--amber); font-weight:600">27%</span>
+            </div>
+            <div class="buffer-bar-bg" style="height:10px; margin-bottom:16px"><div class="buffer-bar-fill bar-amber" style="width:27%"></div></div>
+
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px;">
+              <span style="color:var(--text-muted)">Large accounts</span>
+              <span class="mono" style="color:var(--green); font-weight:600">3%</span>
+            </div>
+            <div class="buffer-bar-bg" style="height:10px; margin-bottom:16px"><div class="buffer-bar-fill bar-green" style="width:3%"></div></div>
+
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px;">
+              <span style="color:var(--text-muted)">Overall CX</span>
+              <span class="mono" style="color:var(--accent); font-weight:600">10.7%</span>
+            </div>
+            <div class="buffer-bar-bg" style="height:10px"><div class="buffer-bar-fill bar-blue" style="width:10.7%"></div></div>
+          </div>
+          <div class="callout callout-amber" style="margin-top:16px; margin-bottom:0">
+            Small accounts carry the highest buffer rate (21%), driven by productivity-based billing models where actual staffing exceeds billable contracts.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Role Distribution — Agents &amp; Interns</span></div>
+        <div class="card-body">
+          <div class="role-row">
+            <span class="role-name">Agents / Interns</span>
+            <div class="role-bar-bg"><div class="role-bar-fill" style="width:82%; background:var(--accent)"></div></div>
+            <span class="role-count mono">373</span>
+          </div>
+          <div class="role-row">
+            <span class="role-name">QA</span>
+            <div class="role-bar-bg"><div class="role-bar-fill" style="width:8%; background:var(--teal)"></div></div>
+            <span class="role-count mono">30</span>
+          </div>
+          <div class="role-row">
+            <span class="role-name">Team Leads</span>
+            <div class="role-bar-bg"><div class="role-bar-fill" style="width:5%; background:var(--purple)"></div></div>
+            <span class="role-count mono">22</span>
+          </div>
+          <div class="role-row">
+            <span class="role-name">QA Specialists</span>
+            <div class="role-bar-bg"><div class="role-bar-fill" style="width:2%; background:var(--amber)"></div></div>
+            <span class="role-count mono">9</span>
+          </div>
+          <div class="role-row">
+            <span class="role-name">Assoc. TLs</span>
+            <div class="role-bar-bg"><div class="role-bar-fill" style="width:3%; background:#ec4899)"></div></div>
+            <span class="role-count mono">12</span>
+          </div>
+          <div class="role-row">
+            <span class="role-name">PC / Other</span>
+            <div class="role-bar-bg"><div class="role-bar-fill" style="width:1.5%; background:#64748b"></div></div>
+            <span class="role-count mono">6</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Support &amp; Program Services</span></div>
+        <div class="card-body">
+          <div class="callout callout-blue" style="margin-bottom:14px">
+            23 of 44 total buffer seats are new hires currently ramping capacity.
+          </div>
+          <table class="data-table">
+            <thead><tr><th>Function</th><th style="text-align:right">Headcount</th></tr></thead>
+            <tbody>
+              <tr><td>Project Managers</td><td style="text-align:right" class="mono">16</td></tr>
+              <tr><td>Trainers</td><td style="text-align:right" class="mono">7</td></tr>
+              <tr><td>Data Analysts</td><td style="text-align:right" class="mono">0</td></tr>
+              <tr><td>New Hires (in buffer)</td><td style="text-align:right" class="mono">23</td></tr>
+              <tr class="total-row"><td>Total (incl. buffer)</td><td style="text-align:right" class="mono">477</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:12px">
+            <div class="chart-wrap" style="height:120px">
+              <canvas id="supportChart" role="img" aria-label="Donut chart showing support function breakdown: PMs 16, Trainers 7, Data Analysts 0, New Hires 23">PMs 16, Trainers 7, Data Analysts 0, New Hires 23.</canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card full-width">
+      <div class="card-header"><span class="card-title">Billing Type Breakdown</span></div>
+      <div class="card-body">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px;">
+          <div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:10px; color:var(--text)">FTE-Based (25 accounts)</div>
+            <div class="gh-row">
+              <div style="width:70px; font-size:12px; color:var(--text-muted)">Small</div>
+              <div style="flex:1">
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px"><span>Billable: <b>88</b></span><span>Actual: <b>100</b></span></div>
+                <div class="buffer-bar-bg"><div class="buffer-bar-fill bar-blue" style="width:70%"></div></div>
+              </div>
+              <span class="pill pill-small">14% buf</span>
+            </div>
+            <div class="gh-row">
+              <div style="width:70px; font-size:12px; color:var(--text-muted)">Medium</div>
+              <div style="flex:1">
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px"><span>Billable: <b>63</b></span><span>Actual: <b>80</b></span></div>
+                <div class="buffer-bar-bg"><div class="buffer-bar-fill bar-blue" style="width:63%"></div></div>
+              </div>
+              <span class="pill pill-medium">27% buf</span>
+            </div>
+            <div class="gh-row">
+              <div style="width:70px; font-size:12px; color:var(--text-muted)">Large</div>
+              <div style="flex:1">
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px"><span>Billable: <b>200</b></span><span>Actual: <b>207</b></span></div>
+                <div class="buffer-bar-bg"><div class="buffer-bar-fill bar-green" style="width:96%"></div></div>
+              </div>
+              <span class="pill pill-large">4% buf</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:10px; color:var(--text)">Productivity-Based (2 accounts)</div>
+            <div class="callout callout-amber">
+              Only Backroads &amp; Aurora use productivity-based billing. Backroads runs a 175% buffer (3 billable / 10 actual), flagged for review.
+            </div>
+            <div style="margin-top:12px">
+              <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px"><span style="color:var(--text-muted)">Backroads</span><span class="mono">4 bil / 11 actual</span></div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px"><span style="color:var(--text-muted)">Aurora (Oriole)</span><span class="mono">55 bil / 55 actual</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /overview -->
+
+
+  <!-- ═══════════════════════ ACCOUNTS VIEW ═══════════════════════ -->
+  <div id="view-accounts" class="view">
+
+    <div class="filter-bar">
+      <span style="font-size:12px; color:var(--text-muted); margin-right:4px">Filter by size:</span>
+      <button class="filter-btn active" onclick="filterAccounts('all', this)">All</button>
+      <button class="filter-btn" onclick="filterAccounts('Large', this)">Large</button>
+      <button class="filter-btn" onclick="filterAccounts('Medium', this)">Medium</button>
+      <button class="filter-btn" onclick="filterAccounts('Small', this)">Small</button>
+    </div>
+
+    <div class="card full-width">
+      <div class="card-header">
+        <span class="card-title">All Accounts — Headcount &amp; Buffer Detail</span>
+        <span style="font-size:11px; color:var(--text-muted)">27 accounts total</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table" id="accountsTable">
+          <thead>
+            <tr>
+              <th>Account (Code Name)</th>
+              <th>Billing Type</th>
+              <th>Size</th>
+              <th style="text-align:right">Billable</th>
+              <th style="text-align:right">Actual</th>
+              <th style="text-align:right">Prod. Buffer</th>
+              <th style="text-align:right">Growth Buffer</th>
+              <th>Buffer Rate</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="accountsTbody">
+          </tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td><strong>CX Total</strong></td>
+              <td></td><td></td>
+              <td style="text-align:right" class="mono">410</td>
+              <td style="text-align:right" class="mono">454</td>
+              <td style="text-align:right" class="mono">43</td>
+              <td style="text-align:right" class="mono">1</td>
+              <td><div class="buffer-bar-wrap"><div class="buffer-bar-bg"><div class="buffer-bar-fill bar-blue" style="width:100%"></div></div><span class="mono" style="font-size:11px; min-width:34px">10.7%</span></div></td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Buffer Rate by Account (Top Over-Buffered)</span></div>
+        <div class="card-body">
+          <div class="chart-wrap" style="height:280px">
+            <canvas id="bufferChart" role="img" aria-label="Horizontal bar chart showing buffer percentage by account. Backroads leads at 175%">Buffer rates by account.</canvas>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Accounts Under-Staffed vs. On-Target</span></div>
+        <div class="card-body">
+          <div class="callout callout-red" style="margin-bottom:12px">
+            <div><strong>Under-staffed (actual &lt; billable):</strong> CSI — 30 billable, only 16 deployed (−14 gap).</div>
+          </div>
+          <div class="callout callout-amber" style="margin-bottom:12px">
+            Accounts with negative buffer are billing more than they have deployed — a capacity risk that requires immediate review.
+          </div>
+          <div class="chart-wrap" style="height:160px">
+            <canvas id="statusPieChart" role="img" aria-label="Pie chart showing account buffer status: 18 over-staffed, 5 at-target, 4 under-staffed">Account buffer status breakdown.</canvas>
+          </div>
+          <div class="legend" style="margin-top:10px; justify-content:center">
+            <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>Over-buffered (18)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>At target (5)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#dc2626"></span>Under-staffed (4)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /accounts -->
+
+
+  <!-- ═══════════════════════ GIFT HEALTH VIEW ═══════════════════════ -->
+  <div id="view-gifthealth" class="view">
+
+    <div class="metric-grid">
+      <div class="metric-card accent-blue">
+        <div class="metric-label">Total Billable</div>
+        <div class="metric-value">402</div>
+        <div class="metric-sub">Contracted capacity</div>
+      </div>
+      <div class="metric-card accent-teal">
+        <div class="metric-label">Total Actual</div>
+        <div class="metric-value">433</div>
+        <div class="metric-sub">Deployed headcount</div>
+      </div>
+      <div class="metric-card accent-amber">
+        <div class="metric-label">Total Buffer</div>
+        <div class="metric-value">78</div>
+        <div class="metric-sub">Above billable</div>
+        <span class="metric-badge badge-amber">~19% buffer rate</span>
+      </div>
+      <div class="metric-card accent-purple">
+        <div class="metric-label">Lilly Total</div>
+        <div class="metric-value">345</div>
+        <div class="metric-sub">SA + MO + Lagos combined</div>
+      </div>
+      <div class="metric-card accent-red">
+        <div class="metric-label">Target Capacity</div>
+        <div class="metric-value">482</div>
+        <div class="metric-sub">Projected need</div>
+        <span class="metric-badge badge-red">11.3% gap to target</span>
+      </div>
+    </div>
+
+    <div class="grid-65-35">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Staffing by Project — Billable vs. Actual</span>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Billable</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#0d9488"></span>Actual</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap" style="height:250px">
+            <canvas id="ghChart" role="img" aria-label="Grouped bar chart showing Gift Health projects: Lilly MO has 175 billable but only 130 actual (under-staffed). Lilly Lagos has 85 billable but 128 actual.">Gift Health staffing by project.</canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Project Status Flags</span></div>
+        <div class="card-body">
+          <div class="callout callout-red">
+            <div><strong>Lilly MO — Under-staffed</strong><br>175 billable, 130 actual deployed. −45 gap (−26% below contract).</div>
+          </div>
+          <div class="callout callout-green" style="margin-top:8px">
+            <div><strong>Lilly SA — On target</strong><br>85 billable, 118 actual (wave ramp-up underway across Joburg &amp; Capetown).</div>
+          </div>
+          <div class="callout callout-amber" style="margin-top:8px">
+            <div><strong>Lilly Lagos — Ramping</strong><br>85 billable, 128 actual. Wave 3 in flight (75 agents). Waves 1 &amp; 2 still onboarding.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card full-width">
+      <div class="card-header"><span class="card-title">Wave Breakdown — Lilly Programs</span></div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Location</th>
+              <th>Wave</th>
+              <th style="text-align:right">Agents (Bil.)</th>
+              <th style="text-align:right">Agents (Act.)</th>
+              <th style="text-align:right">QA (Act.)</th>
+              <th style="text-align:right">TL/Shift Lead (Act.)</th>
+              <th style="text-align:right">Trainers (Act.)</th>
+              <th>Buffer</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Lilly SA</td><td>Johannesburg</td><td><span class="wave-tag">Wave 1</span></td><td style="text-align:right" class="mono">22</td><td style="text-align:right" class="mono">22</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">2</td><td style="text-align:right" class="mono">0</td><td><span class="pill pill-small">0%</span></td></tr>
+            <tr><td>Lilly SA</td><td>Johannesburg</td><td><span class="wave-tag">Wave 2</span></td><td style="text-align:right" class="mono">18</td><td style="text-align:right" class="mono">18</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">1</td><td style="text-align:right" class="mono">0</td><td><span class="pill pill-small">0%</span></td></tr>
+            <tr><td>Lilly SA</td><td>Capetown</td><td><span class="wave-tag">Wave 1</span></td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">0</td><td><span class="pill" style="background:#f1f5f9; color:#64748b">—</span></td></tr>
+            <tr><td>Lilly SA</td><td>Capetown</td><td><span class="wave-tag">Wave 2</span></td><td style="text-align:right" class="mono">43</td><td style="text-align:right" class="mono">43</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">5</td><td style="text-align:right" class="mono">0</td><td><span class="pill pill-small">0%</span></td></tr>
+            <tr><td>Lilly MO</td><td>—</td><td><span class="wave-tag">Wave 1</span></td><td style="text-align:right" class="mono">31</td><td style="text-align:right" class="mono">31</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">5</td><td style="text-align:right" class="mono">0</td><td><span class="pill pill-small">0%</span></td></tr>
+            <tr><td>Lilly MO</td><td>—</td><td><span class="wave-tag">Wave 2</span></td><td style="text-align:right" class="mono">32</td><td style="text-align:right" class="mono">32</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">2</td><td style="text-align:right" class="mono">0</td><td><span class="pill pill-small">0%</span></td></tr>
+            <tr><td>Lilly MO</td><td>—</td><td><span class="wave-tag">Wave 3</span></td><td style="text-align:right" class="mono">20</td><td style="text-align:right" class="mono">20</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">2</td><td style="text-align:right" class="mono">0</td><td><span class="pill pill-small">0%</span></td></tr>
+            <tr><td>Lilly MO</td><td>—</td><td><span class="wave-tag">Wave 4</span></td><td style="text-align:right" class="mono">47</td><td style="text-align:right" class="mono">47</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">2</td><td style="text-align:right" class="mono">0</td><td><span class="pill pill-small">0%</span></td></tr>
+            <tr><td>Lilly Lagos</td><td>—</td><td><span class="wave-tag">Wave 1</span></td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">1</td><td><span class="pill" style="background:#f1f5f9; color:#64748b">Ramp</span></td></tr>
+            <tr><td>Lilly Lagos</td><td>—</td><td><span class="wave-tag">Wave 2</span></td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">2</td><td style="text-align:right" class="mono">4</td><td style="text-align:right" class="mono">0</td><td style="text-align:right" class="mono">1</td><td><span class="pill pill-medium">New</span></td></tr>
+            <tr><td>Lilly Lagos</td><td>—</td><td><span class="wave-tag">Wave 3</span></td><td style="text-align:right" class="mono">75</td><td style="text-align:right" class="mono">75</td><td style="text-align:right" class="mono">4</td><td style="text-align:right" class="mono">7</td><td style="text-align:right" class="mono">0</td><td><span class="pill pill-small">0%</span></td></tr>
+            <tr class="total-row"><td><strong>Gift Health Total</strong></td><td></td><td></td><td style="text-align:right" class="mono">288</td><td style="text-align:right" class="mono">290</td><td style="text-align:right" class="mono">8</td><td style="text-align:right" class="mono">26</td><td style="text-align:right" class="mono">2</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /gifthealth -->
+
+</main>
+
+<script>
+const accounts = [
+  { name:'Almedia (Bluebird)', type:'FTE Based', size:'Large', billable:111, actual:120, prod:9, growth:1, bufRate:0.08 },
+  { name:'Aurora (Oriole)', type:'Productivity Based', size:'Large', billable:55, actual:55, prod:0, growth:0, bufRate:0 },
+  { name:'Backroads', type:'Productivity Based', size:'Small', billable:4, actual:11, prod:7, growth:0, bufRate:1.75 },
+  { name:'Bask & Lather (Avocet)', type:'FTE Based', size:'Medium', billable:12, actual:14, prod:2, growth:0, bufRate:0.17 },
+  { name:'Bearefoot (Swift)', type:'FTE Based', size:'Small', billable:2, actual:2, prod:0, growth:0, bufRate:0 },
+  { name:'CSI', type:'FTE Based', size:'Large', billable:30, actual:16, prod:-14, growth:0, bufRate:-0.47 },
+  { name:'Curri (Parrot)', type:'FTE Based', size:'Large', billable:25, actual:31, prod:6, growth:0, bufRate:0.24 },
+  { name:'DuckDuckGo', type:'FTE Based', size:'Small', billable:0, actual:0, prod:0, growth:0, bufRate:0 },
+  { name:'Edhat (Magpie)', type:'FTE Based', size:'Small', billable:1, actual:1, prod:0, growth:0, bufRate:0 },
+  { name:'Faire (Heron)', type:'FTE Based', size:'Large', billable:34, actual:40, prod:6, growth:0, bufRate:0.18 },
+  { name:'Finix (Merlin)', type:'FTE Based', size:'Medium', billable:15, actual:17, prod:2, growth:0, bufRate:0.13 },
+  { name:'Fireclay Tiles (Raven)', type:'FTE Based', size:'Small', billable:3, actual:5, prod:2, growth:0, bufRate:0.67 },
+  { name:'Gravyty', type:'FTE Based', size:'Small', billable:4, actual:6, prod:2, growth:0, bufRate:0.5 },
+  { name:'Kiddom (Blabber)', type:'FTE Based', size:'Small', billable:4, actual:5, prod:1, growth:0, bufRate:0.25 },
+  { name:'Kings of Neon (Gouldian Finch)', type:'FTE Based', size:'Medium', billable:7, actual:7, prod:0, growth:0, bufRate:0 },
+  { name:'Main Factor (Falcon)', type:'FTE Based', size:'Small', billable:2, actual:4, prod:2, growth:0, bufRate:1 },
+  { name:'Outschool (Bluejay) - Frontline', type:'FTE Based', size:'Small', billable:59, actual:62, prod:3, growth:0, bufRate:0.05 },
+  { name:'Outschool (Bluejay) - Tier 3', type:'FTE Based', size:'Small', billable:2, actual:2, prod:0, growth:0, bufRate:0 },
+  { name:'Outschool (Bluejay) - Back Office', type:'FTE Based', size:'Medium', billable:15, actual:21, prod:6, growth:0, bufRate:0.4 },
+  { name:'Pinata (Starling)', type:'FTE Based', size:'Small', billable:3, actual:4, prod:1, growth:0, bufRate:0.33 },
+  { name:'Rest of World (Puffin)', type:'FTE Based', size:'Small', billable:1, actual:1, prod:0, growth:0, bufRate:0 },
+  { name:'So Hooked (Myna)', type:'FTE Based', size:'Small', billable:2, actual:2, prod:0, growth:0, bufRate:0 },
+  { name:'Sonovate (Hawk)', type:'FTE Based', size:'Medium', billable:7, actual:10, prod:3, growth:0, bufRate:0.43 },
+  { name:'Stream Hatchet (Crane)', type:'FTE Based', size:'Medium', billable:7, actual:11, prod:4, growth:0, bufRate:0.57 },
+  { name:'Topicals (Toucan)', type:'FTE Based', size:'Small', billable:1, actual:1, prod:0, growth:0, bufRate:0 },
+  { name:'TRC (Nightingale)', type:'FTE Based', size:'Small', billable:1, actual:2, prod:1, growth:0, bufRate:1 },
+  { name:'Userwise (BeeEater)', type:'FTE Based', size:'Small', billable:3, actual:3, prod:0, growth:0, bufRate:0 },
+];
+
+function getStatus(buf) {
+  if (buf < 0) return { dot:'dot-red', label:'Under-staffed' };
+  if (buf === 0) return { dot:'dot-blue', label:'At target' };
+  if (buf <= 0.15) return { dot:'dot-green', label:'On buffer' };
+  return { dot:'dot-amber', label:'Over-buffered' };
+}
+
+function renderAccounts(filter) {
+  const tbody = document.getElementById('accountsTbody');
+  const filtered = filter === 'all' ? accounts : accounts.filter(a => a.size === filter);
+  tbody.innerHTML = filtered.map(a => {
+    const pct = (a.bufRate * 100).toFixed(0);
+    const maxBar = 200;
+    const barW = Math.min(Math.abs(a.bufRate * 100), maxBar);
+    const barColor = a.bufRate < 0 ? 'bar-red' : a.bufRate > 0.5 ? 'bar-amber' : 'bar-green';
+    const st = getStatus(a.bufRate);
+    return `<tr data-size="${a.size}">
+      <td style="font-weight:500">${a.name}</td>
+      <td><span class="pill ${a.type==='FTE Based'?'pill-fte':'pill-prod'}">${a.type==='FTE Based'?'FTE':'Prod.'}</span></td>
+      <td><span class="pill ${a.size==='Large'?'pill-large':a.size==='Medium'?'pill-medium':'pill-small'}">${a.size}</span></td>
+      <td style="text-align:right" class="mono">${a.billable}</td>
+      <td style="text-align:right" class="mono">${a.actual}</td>
+      <td style="text-align:right" class="mono ${a.prod<0?'':'}'}">${a.prod}</td>
+      <td style="text-align:right" class="mono">${a.growth}</td>
+      <td><div class="buffer-bar-wrap"><div class="buffer-bar-bg"><div class="buffer-bar-fill ${barColor}" style="width:${barW/2}%"></div></div><span class="mono" style="font-size:11px; min-width:38px; color:${a.bufRate<0?'var(--red)':''}">${pct}%</span></div></td>
+      <td><span class="status-dot ${st.dot}"></span>${st.label}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterAccounts(size, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAccounts(size);
+}
+
+function switchView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  event.target.classList.add('active');
+}
+
+renderAccounts('all');
+
+// ── CHARTS ──
+
+// Size chart
+new Chart(document.getElementById('sizeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Small', 'Medium', 'Large'],
+    datasets: [
+      { label: 'Billable', data: [92, 63, 255], backgroundColor: '#3b82f6', borderRadius: 4 },
+      { label: 'Actual', data: [111, 80, 262], backgroundColor: '#0d9488', borderRadius: 4 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 11 } } },
+      y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'DM Mono', size: 11 } } }
+    }
+  }
+});
+
+// Support donut
+new Chart(document.getElementById('supportChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['PMs', 'Trainers', 'New Hires'],
+    datasets: [{ data: [16, 7, 23], backgroundColor: ['#3b82f6','#0d9488','#f59e0b'], borderWidth: 0 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Buffer bar chart (accounts)
+const topBuffered = [...accounts].sort((a,b)=>b.bufRate - a.bufRate).slice(0,10);
+new Chart(document.getElementById('bufferChart'), {
+  type: 'bar',
+  data: {
+    labels: topBuffered.map(a => a.name.length > 20 ? a.name.slice(0,20)+'…' : a.name),
+    datasets: [{
+      label: 'Buffer %',
+      data: topBuffered.map(a => Math.round(a.bufRate * 100)),
+      backgroundColor: topBuffered.map(a => a.bufRate > 0.5 ? '#f59e0b' : '#3b82f6'),
+      borderRadius: 3
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '%', font: { family: 'DM Mono', size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 10 } } }
+    }
+  }
+});
+
+// Status pie
+const over = accounts.filter(a=>a.bufRate>0.15 && a.actual>0).length;
+const onTarget = accounts.filter(a=>a.bufRate>=0 && a.bufRate<=0.15 && a.actual>0).length;
+const under = accounts.filter(a=>a.bufRate<0).length;
+new Chart(document.getElementById('statusPieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Over-buffered', 'At target', 'Under-staffed'],
+    datasets: [{ data: [over, onTarget, under], backgroundColor: ['#16a34a','#3b82f6','#dc2626'], borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '60%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Gift health chart
+new Chart(document.getElementById('ghChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Bot Monitoring','Gastro','Lilly SA','Lilly MO','Lilly Lagos','WFM'],
+    datasets: [
+      { label: 'Billable', data: [6, 45, 85, 175, 85, 6], backgroundColor: '#3b82f6', borderRadius: 4 },
+      { label: 'Actual', data: [8, 43, 118, 130, 128, 6], backgroundColor: '#0d9488', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 10 }, maxRotation: 20 } },
+      y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'DM Mono', size: 10 } } }
+    }
+  }
+});
+</script>
+</body>
+</html>
